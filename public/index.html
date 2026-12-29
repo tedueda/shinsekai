@@ -190,12 +190,12 @@
     <section id="hero" class="hero">
         <div class="hero-video-container">
             <video class="hero-video hero-video-desktop" autoplay muted loop playsinline preload="auto"
-                poster="images/hero_mucis02.png">
-                <source src="images/hero-video.mp4" type="video/mp4">
+                poster="images/hero-video-poster.jpg">
+                <source src="images/hero-video.mp4?v=20261229" type="video/mp4">
             </video>
             <video class="hero-video hero-video-mobile" autoplay muted loop playsinline preload="auto"
-                poster="images/hero_mucis02.png">
-                <source src="images/hero-video-mobile.mp4" type="video/mp4">
+                poster="images/hero-video-poster.jpg">
+                <source src="images/hero-video-mobile.mp4?v=20261229" type="video/mp4">
             </video>
             <div class="hero-video-overlay" id="heroOverlay" style="opacity:0;pointer-events:none;transition:opacity 0.8s ease;">
                 <div class="hero-actions">
@@ -209,18 +209,25 @@
                 if(!o)return;
                 function show(){o.style.opacity='1';o.style.pointerEvents='auto';}
                 function hide(){o.style.opacity='0';o.style.pointerEvents='none';}
+                function isVisible(v){return window.getComputedStyle(v).display!=='none';}
                 function bindVideo(v){
                     v.addEventListener('timeupdate',function(){
+                        if(!isVisible(v))return;
                         var t=v.currentTime;
-                        if(t>=4.5&&t<23){show();}else{hide();}
+                        var end=(v.duration&&isFinite(v.duration))?v.duration-1.5:51.5;
+                        if(t>=4.5&&t<end){show();}else{hide();}
                     });
                 }
                 var videos=document.querySelectorAll('.hero-video');
                 videos.forEach(function(v){bindVideo(v);});
 
-                // モバイル自動再生: 強制的に.play()を呼び出し
+                // モバイル自動再生: 表示中の動画のみ強制的に.play()を呼び出し
                 function forcePlay(){
                     videos.forEach(function(v){
+                        if(!isVisible(v)){
+                            if(!v.paused)v.pause();
+                            return;
+                        }
                         if(v.paused){
                             v.muted=true;
                             var p=v.play();
@@ -232,6 +239,7 @@
                 forcePlay();
                 document.addEventListener('DOMContentLoaded',forcePlay);
                 window.addEventListener('load',forcePlay);
+                window.addEventListener('resize',forcePlay);
                 // iOS対策: 最初のタッチ/スクロールで再生開始
                 var touched=false;
                 function onFirstInteraction(){
@@ -246,7 +254,7 @@
                 // フォールバック: 動画が再生されない場合6秒後にボタンを表示
                 setTimeout(function(){
                     var anyPlaying=false;
-                    videos.forEach(function(v){if(!v.paused)anyPlaying=true;});
+                    videos.forEach(function(v){if(isVisible(v)&&!v.paused)anyPlaying=true;});
                     if(!anyPlaying)show();
                 },6000);
             })();
